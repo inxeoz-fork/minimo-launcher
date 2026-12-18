@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,6 +112,7 @@ fun MetroLauncherScreen(
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(MetroScreen.Home) }
     var toast by remember { mutableStateOf<String?>(null) }
+    val settingsSearchState = remember { TextFieldState() }
 
     var gateApp by remember { mutableStateOf<MetroAppInfo?>(null) }
     var gatePuzzle by remember { mutableStateOf(GatePuzzle(0, 0)) }
@@ -215,6 +217,7 @@ fun MetroLauncherScreen(
 
                 MetroScreen.Settings -> MetroSettingsScreen(
                     apps = allApps,
+                    searchState = settingsSearchState,
                     homeApps = state.homeAppIds,
                     puzzleApps = puzzleApps,
                     onTogglePuzzle = { viewModel.togglePuzzle(it) },
@@ -355,7 +358,7 @@ private fun MetroHomeTile(app: MetroAppInfo, onClick: () -> Unit) {
 @Composable
 private fun MetroAllAppsScreen(
     apps: List<MetroAppInfo>,
-    searchState: androidx.compose.foundation.text.input.TextFieldState,
+    searchState: TextFieldState,
     onAppClick: (MetroAppInfo) -> Unit,
     onSettingsClick: () -> Unit
 ) {
@@ -383,39 +386,7 @@ private fun MetroAllAppsScreen(
             .fillMaxSize()
             .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .padding(end = 8.dp)
-                .background(LcdMetroColors.Tile),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            if (searchState.text.isEmpty()) {
-                MetroText(
-                    text = stringResource(R.string.search_apps),
-                    color = LcdMetroColors.Placeholder,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = MetroFontFamily,
-                    letterSpacing = 0.08.em,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-            BasicTextField(
-                state = searchState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                textStyle = TextStyle(
-                    color = LcdMetroColors.OnTile,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = MetroFontFamily,
-                    letterSpacing = 0.08.em
-                )
-            )
-        }
+        MetroSearchField(searchState = searchState)
 
         Row(
             modifier = Modifier
@@ -526,12 +497,19 @@ private fun MetroAllAppsScreen(
 @Composable
 private fun MetroSettingsScreen(
     apps: List<MetroAppInfo>,
+    searchState: TextFieldState,
     homeApps: Set<String>,
     puzzleApps: Set<String>,
     onTogglePuzzle: (MetroAppInfo) -> Unit,
     onToggleHome: (MetroAppInfo) -> Unit,
     onDone: () -> Unit
 ) {
+    val query = searchState.text.toString().trim()
+    val visibleApps = if (query.isEmpty()) {
+        apps
+    } else {
+        apps.filter { it.name.contains(query, ignoreCase = true) }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -560,6 +538,8 @@ private fun MetroSettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        MetroSearchField(searchState = searchState)
+        Spacer(modifier = Modifier.height(12.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -585,7 +565,7 @@ private fun MetroSettingsScreen(
                 .fillMaxWidth()
                 .padding(end = 8.dp)
         ) {
-            items(items = apps, key = { it.id }) { app ->
+            items(items = visibleApps, key = { it.id }) { app ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -898,4 +878,41 @@ private fun Modifier.metroPress(
         }
         .background(color)
         .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+}
+
+@Composable
+private fun MetroSearchField(searchState: TextFieldState) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .padding(end = 8.dp)
+            .background(LcdMetroColors.Tile),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (searchState.text.isEmpty()) {
+            MetroText(
+                text = stringResource(R.string.search_apps),
+                color = LcdMetroColors.Placeholder,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = MetroFontFamily,
+                letterSpacing = 0.08.em,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+        BasicTextField(
+            state = searchState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            textStyle = TextStyle(
+                color = LcdMetroColors.OnTile,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = MetroFontFamily,
+                letterSpacing = 0.08.em
+            )
+        )
+    }
 }

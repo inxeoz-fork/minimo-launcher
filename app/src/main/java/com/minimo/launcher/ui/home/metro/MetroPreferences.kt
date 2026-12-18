@@ -1,7 +1,6 @@
 package com.minimo.launcher.ui.home.metro
 
 import android.content.Context
-import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,21 +18,11 @@ class MetroPreferences(context: Context) {
     private val _puzzleApps = MutableStateFlow(readPuzzleApps())
     val puzzleApps: StateFlow<Set<String>?> = _puzzleApps.asStateFlow()
 
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            HOME_APPS -> _homeApps.value = readSet(HOME_APPS)
-            PUZZLE_APPS, PUZZLE_CONFIGURED -> _puzzleApps.value = readPuzzleApps()
-        }
-    }
-
-    init {
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-    }
-
     fun setHomeApps(ids: Set<String>) {
         prefs.edit().apply {
             if (ids.isEmpty()) remove(HOME_APPS) else putStringSet(HOME_APPS, ids)
         }.apply()
+        _homeApps.value = ids
     }
 
     fun setPuzzleApps(ids: Set<String>) {
@@ -41,6 +30,7 @@ class MetroPreferences(context: Context) {
             putStringSet(PUZZLE_APPS, ids)
             putBoolean(PUZZLE_CONFIGURED, true)
         }.apply()
+        _puzzleApps.value = ids
     }
 
     private fun readSet(key: String): Set<String> =

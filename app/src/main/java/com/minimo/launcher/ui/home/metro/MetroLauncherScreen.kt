@@ -630,15 +630,13 @@ private fun SettingHeader(text: String) {
 
 @Composable
 private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .width(54.dp)
             .height(30.dp)
-            .metroPress(
-                if (on) LcdMetroColors.Tile else LcdMetroColors.Rule,
-                LcdMetroColors.TilePressed,
-                onClick
-            ),
+            .background(if (on) LcdMetroColors.Tile else LcdMetroColors.Rule)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         MetroText(

@@ -5,21 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import com.minimo.launcher.R
 
-/** The design uses Inter for every label. */
-val InterFontFamily by lazy {
-    FontFamily(
-        Font(R.font.inter_bold, FontWeight.Bold)
-    )
-}
+/** The device sans font. No font file is bundled with the app. */
+val MetroFontFamily: FontFamily = FontFamily.Default
 
 /** A small text primitive. Material3 is not needed for flat labels. */
 @Composable
@@ -29,7 +23,7 @@ fun MetroText(
     color: Color = LcdMetroColors.Ink,
     fontSize: TextUnit = 16.sp,
     fontWeight: FontWeight? = null,
-    fontFamily: FontFamily? = InterFontFamily,
+    fontFamily: FontFamily? = MetroFontFamily,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
     maxLines: Int = Int.MAX_VALUE,

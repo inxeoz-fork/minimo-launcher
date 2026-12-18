@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.theme.InterFontFamily
+import com.minimo.launcher.ui.theme.MetroFontFamily
 import com.minimo.launcher.ui.theme.MetroText
 import com.minimo.launcher.ui.theme.LcdMetroColors
 import java.time.format.DateTimeFormatter
@@ -285,7 +285,7 @@ private fun MetroHomeScreen(
                 fontSize = 60.sp,
                 lineHeight = 60.sp,
                 fontWeight = FontWeight.W600,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.04.em
             )
         }
@@ -303,7 +303,7 @@ private fun MetroHomeScreen(
                     color = LcdMetroColors.Muted,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -391,7 +391,7 @@ private fun MetroAllAppsScreen(
                     color = LcdMetroColors.Placeholder,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -405,7 +405,7 @@ private fun MetroAllAppsScreen(
                     color = LcdMetroColors.OnTile,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em
                 )
             )
@@ -444,7 +444,7 @@ private fun MetroAllAppsScreen(
                                     color = LcdMetroColors.Ink,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = InterFontFamily
+                                    fontFamily = MetroFontFamily
                                 )
                                 Box(
                                     modifier = Modifier
@@ -461,7 +461,7 @@ private fun MetroAllAppsScreen(
                             color = LcdMetroColors.Ink,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.W600,
-                            fontFamily = InterFontFamily,
+                            fontFamily = MetroFontFamily,
                             letterSpacing = 0.02.em,
                             maxLines = 1,
                             modifier = Modifier
@@ -488,7 +488,7 @@ private fun MetroAllAppsScreen(
                         color = if (index != null) LcdMetroColors.Ink else LcdMetroColors.Rule,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = InterFontFamily,
+                        fontFamily = MetroFontFamily,
                         modifier = if (index != null) {
                             Modifier.clickable {
                                 scope.launch { listState.scrollToItem(index) }
@@ -560,7 +560,7 @@ private fun MetroSettingsScreen(
                 color = LcdMetroColors.Muted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em,
                 modifier = Modifier.weight(1f)
             )
@@ -586,7 +586,7 @@ private fun MetroSettingsScreen(
                         color = LcdMetroColors.Ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = InterFontFamily,
+                        fontFamily = MetroFontFamily,
                         letterSpacing = 0.02.em,
                         maxLines = 1,
                         modifier = Modifier
@@ -621,7 +621,7 @@ private fun SettingHeader(text: String) {
         color = LcdMetroColors.Muted,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        fontFamily = InterFontFamily,
+        fontFamily = MetroFontFamily,
         letterSpacing = 0.08.em,
         textAlign = TextAlign.Center,
         modifier = Modifier.width(54.dp)
@@ -646,7 +646,7 @@ private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
             color = if (on) LcdMetroColors.OnTile else LcdMetroColors.Ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily
+            fontFamily = MetroFontFamily
         )
     }
 }
@@ -706,7 +706,7 @@ private fun MetroGate(
                     color = LcdMetroColors.Ink,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -715,7 +715,7 @@ private fun MetroGate(
                     color = LcdMetroColors.Ink,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily
+                    fontFamily = MetroFontFamily
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 MetroText(
@@ -723,7 +723,7 @@ private fun MetroGate(
                     color = LcdMetroColors.Ink,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
             }
@@ -749,7 +749,7 @@ private fun MetroGate(
                     color = LcdMetroColors.OnTile,
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.2.em
                 )
             }
@@ -758,7 +758,7 @@ private fun MetroGate(
                 color = LcdMetroColors.Ink,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em,
                 modifier = Modifier.height(16.dp)
             )
@@ -797,7 +797,7 @@ private fun GateKey(digit: String, onClick: () -> Unit) {
             color = LcdMetroColors.OnTile,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily
+            fontFamily = MetroFontFamily
         )
     }
 }
@@ -821,7 +821,7 @@ private fun MetroNextButton(
             color = LcdMetroColors.OnTile,
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily,
+            fontFamily = MetroFontFamily,
             letterSpacing = 0.12.em,
             textAlign = TextAlign.Center
         )
@@ -842,7 +842,7 @@ private fun MetroToast(message: String, modifier: Modifier) {
             color = LcdMetroColors.OnTile,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = InterFontFamily,
+            fontFamily = MetroFontFamily,
             letterSpacing = 0.06.em
         )
     }
@@ -860,7 +860,7 @@ private fun MetroLabel(
         color = color,
         fontSize = size,
         fontWeight = FontWeight.Bold,
-        fontFamily = InterFontFamily,
+        fontFamily = MetroFontFamily,
         letterSpacing = letterSpacing,
         maxLines = 1
     )

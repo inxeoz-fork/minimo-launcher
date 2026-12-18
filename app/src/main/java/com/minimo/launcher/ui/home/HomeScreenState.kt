@@ -94,7 +94,9 @@ data class HomeScreenState(
     val enableFastScroller: Boolean = false,
     val fastScrollerAlignment: FastScrollerAlignment = FastScrollerAlignment.Right,
     val compactAppTouchArea: Boolean = false,
-    val keyboardDoneOpensFirstApp: Boolean = false
+    val keyboardDoneOpensFirstApp: Boolean = false,
+    // Null means every app needs the arithmetic gate.
+    val metroPuzzleApps: Set<String>? = null
 ) {
     val homeRows: List<LauncherRow>
         get() = launcherRows(

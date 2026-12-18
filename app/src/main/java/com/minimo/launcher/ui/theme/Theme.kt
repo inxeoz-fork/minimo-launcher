@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.compositionLocalOf
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
 import androidx.core.view.WindowCompat
@@ -28,6 +30,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.minimo.launcher.utils.AndroidUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** True while the LCD Metro design is the active theme. */
+val LocalLcdMetro = compositionLocalOf { false }
 
 private val DarkColorScheme = darkColorScheme()
 
@@ -142,12 +147,14 @@ fun AppTheme(
         }
     }
 
-    val fontFamily = rememberFontFamily(fontPreference)
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = remember(fontFamily) { getTypographyForFont(fontFamily) },
-        content = content
-    )
+    CompositionLocalProvider(LocalLcdMetro provides (themeMode == ThemeMode.LcdMetro)) {
+        val fontFamily = rememberFontFamily(fontPreference)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = remember(fontFamily) { getTypographyForFont(fontFamily) },
+            content = content
+        )
+    }
 }
 
 private fun updateWallpaper(context: Context, color: Color) {

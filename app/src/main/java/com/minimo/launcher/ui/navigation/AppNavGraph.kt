@@ -16,6 +16,7 @@ import com.minimo.launcher.ui.hidden_apps.HiddenAppsScreen
 import com.minimo.launcher.ui.home.HomeViewModel
 import com.minimo.launcher.ui.home.LauncherDrawerState
 import com.minimo.launcher.ui.home.LauncherScreen
+import com.minimo.launcher.ui.home.metro.MetroLauncherScreen
 import com.minimo.launcher.ui.intro.IntroScreen
 import com.minimo.launcher.ui.launch.LaunchScreen
 import com.minimo.launcher.ui.screen_time.ScreenTimeScreen
@@ -24,6 +25,7 @@ import com.minimo.launcher.ui.settings.SupporterScreen
 import com.minimo.launcher.ui.settings.about.AboutAppScreen
 import com.minimo.launcher.ui.settings.customisation.CustomisationScreen
 import com.minimo.launcher.ui.settings.weather.WeatherSettingsScreen
+import com.minimo.launcher.ui.theme.LocalLcdMetro
 
 object Routes {
     const val LAUNCH = "LAUNCH"
@@ -94,31 +96,44 @@ fun AppNavGraph(
             )
         }
         composable(route = Routes.HOME) {
-            LauncherScreen(
-                drawerState = drawerState,
-                viewModel = homeViewModel,
-                enableWallpaper = enableWallpaper,
-                statusBarVisible = statusBarVisible,
-                navigationBarVisible = navigationBarVisible,
-                homeBackground = homeBackground,
-                drawerBackground = drawerBackground,
-                onSettingsClick = {
-                    navController.navigate(Routes.SETTINGS) {
-                        launchSingleTop = true
-                    }
-                },
-                onSupporterClick = {
-                    navController.navigate(Routes.SUPPORTER) {
-                        launchSingleTop = true
-                    }
-                },
-                onWeatherSettingsClick = openWeatherSettings,
-                onScreenTimeDetailsClick = {
-                    navController.navigate(Routes.SCREEN_TIME) {
-                        launchSingleTop = true
-                    }
+            val openSettings = {
+                navController.navigate(Routes.SETTINGS) {
+                    launchSingleTop = true
                 }
-            )
+            }
+            val openSupporter = {
+                navController.navigate(Routes.SUPPORTER) {
+                    launchSingleTop = true
+                }
+            }
+            if (LocalLcdMetro.current) {
+                MetroLauncherScreen(
+                    viewModel = homeViewModel,
+                    statusBarVisible = statusBarVisible,
+                    onSettingsClick = openSettings,
+                    onSupporterClick = openSupporter,
+                    onTogglePuzzleApp = homeViewModel::onToggleMetroPuzzleApp,
+                    onToggleHomeApp = homeViewModel::onToggleFavouriteAppClick
+                )
+            } else {
+                LauncherScreen(
+                    drawerState = drawerState,
+                    viewModel = homeViewModel,
+                    enableWallpaper = enableWallpaper,
+                    statusBarVisible = statusBarVisible,
+                    navigationBarVisible = navigationBarVisible,
+                    homeBackground = homeBackground,
+                    drawerBackground = drawerBackground,
+                    onSettingsClick = openSettings,
+                    onSupporterClick = openSupporter,
+                    onWeatherSettingsClick = openWeatherSettings,
+                    onScreenTimeDetailsClick = {
+                        navController.navigate(Routes.SCREEN_TIME) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
         }
         composable(route = Routes.SCREEN_TIME) {
             ScreenTimeScreen(

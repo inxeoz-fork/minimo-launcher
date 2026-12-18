@@ -9,6 +9,15 @@ enum class ThemeMode(
     internal val darkPreset: ThemePreset? = null
 ) {
     System, Dark, Light,
+    LcdMetro(
+        ThemePreset(
+            name = "LCD Metro",
+            background = LcdMetroColors.Background,
+            foreground = LcdMetroColors.Ink,
+            accent = LcdMetroColors.Tile,
+            dark = false
+        )
+    ),
     ClassicPaper(
         ThemePreset(
             name = "Classic Paper",

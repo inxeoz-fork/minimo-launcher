@@ -137,6 +137,12 @@ class HomeViewModel @Inject constructor(
             snapshotFlow { searchState.text.toString().trim() }.collect(::onSearchTextChange)
         }
 
+        viewModelScope.launch {
+            preferenceHelper.observe(Prefs.metroPuzzleApps).collect { apps ->
+                _state.update { it.copy(metroPuzzleApps = apps) }
+            }
+        }
+
         // Counts made elsewhere, such as on the details screen, so the two agree.
         viewModelScope.launch {
             screenTimeHelper.todayCounts.collect { screenTime ->
@@ -584,6 +590,13 @@ class HomeViewModel @Inject constructor(
                 privateSpaceScrollPending = false
             )
         }
+    }
+
+    /** Updates the LCD Metro puzzle set. A null set means every app is gated. */
+    fun onToggleMetroPuzzleApp(app: AppInfo, puzzleApps: Set<String>?) {
+        val current = puzzleApps ?: _state.value.allApps.map { it.id }.toSet()
+        val updated = if (app.id in current) current - app.id else current + app.id
+        viewModelScope.launch { preferenceHelper.set(Prefs.metroPuzzleApps, updated) }
     }
 
     fun onToggleFavouriteAppClick(app: AppInfo) {

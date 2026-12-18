@@ -7,6 +7,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 
+/** The flat, icon-free green palette used by the LCD Metro design. */
+object LcdMetroColors {
+    val Background = Color(0xFF8D9A82)
+    val Tile = Color(0xFF475240)
+    val TileHover = Color(0xFF3A4434)
+    val Ink = Color(0xFF1D221A)
+    val Muted = Color(0xFF353E30)
+    val Rule = Color(0xFF5B6753)
+    val OnTile = Color(0xFFE7ECE3)
+    val Placeholder = Color(0xFFC4CCB9)
+}
+
 internal data class ThemePreset(
     val name: String,
     val background: Color,

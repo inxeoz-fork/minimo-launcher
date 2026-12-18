@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.minimo.launcher.BuildConfig
 import com.minimo.launcher.data.weather.WeatherSettings
 import com.minimo.launcher.data.weather.WeatherUnit
@@ -324,8 +325,15 @@ object Prefs {
     val whatsNewHandledBuild = optionalIntPref("KEY_WHATS_NEW_HANDLED_BUILD")
 
     // Main
-    val themeMode = enumPref("KEY_THEME_MODE", ThemeMode.System)
+    val themeMode = enumPref("KEY_THEME_MODE", ThemeMode.LcdMetro)
     val fontPreference = stringPref("KEY_FONT_PREFERENCE")
+    // Null means the arithmetic gate applies to every app, as in the LCD Metro design.
+    val metroPuzzleApps = Pref<Set<String>?, Set<String>>(
+        key = stringSetPreferencesKey("KEY_METRO_PUZZLE_APPS"),
+        default = null,
+        decode = { it },
+        encode = { it }
+    )
     val screenOrientation =
         enumPref("KEY_SCREEN_ORIENTATION", ScreenOrientation.Portrait, storedAs = { it.label })
     val showStatusBar = boolPref("KEY_SHOW_STATUS_BAR", true)

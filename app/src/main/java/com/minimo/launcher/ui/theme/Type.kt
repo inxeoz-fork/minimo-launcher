@@ -89,6 +89,8 @@ fun getTypographyForFont(fontFamily: FontFamily?): Typography {
 
 @Composable
 fun rememberFontFamily(fontName: String): FontFamily? {
+    // The LCD Metro design uses Inter throughout, including on screens reached from it.
+    if (fontName.isEmpty() && LocalLcdMetro.current) return InterFontFamily
     when (fontName) {
         "Inter" -> return InterFontFamily
         "Lexend" -> return LexendFontFamily

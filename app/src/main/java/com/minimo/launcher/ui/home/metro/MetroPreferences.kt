@@ -1,40 +1,58 @@
 package com.minimo.launcher.ui.home.metro
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-val Context.metroDataStore: DataStore<Preferences> by preferencesDataStore(name = "metro_launcher")
+/** Stores only the two sets the launcher design uses, without a database or DataStore. */
+class MetroPreferences(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(
+        "metro_launcher",
+        Context.MODE_PRIVATE
+    )
 
-private val HOME_APPS = stringSetPreferencesKey("home_apps")
-private val PUZZLE_APPS = stringSetPreferencesKey("puzzle_apps")
-private val PUZZLE_CONFIGURED = booleanPreferencesKey("puzzle_configured")
+    private val _homeApps = MutableStateFlow(readSet(HOME_APPS))
+    val homeApps: StateFlow<Set<String>> = _homeApps.asStateFlow()
 
-/** Stores only the two sets the launcher design uses. */
-class MetroPreferences(private val dataStore: DataStore<Preferences>) {
-    val homeApps: Flow<Set<String>> = dataStore.data.map { it[HOME_APPS] ?: emptySet() }
+    private val _puzzleApps = MutableStateFlow(readPuzzleApps())
+    val puzzleApps: StateFlow<Set<String>?> = _puzzleApps.asStateFlow()
+
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            HOME_APPS -> _homeApps.value = readSet(HOME_APPS)
+            PUZZLE_APPS, PUZZLE_CONFIGURED -> _puzzleApps.value = readPuzzleApps()
+        }
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun setHomeApps(ids: Set<String>) {
+        prefs.edit().apply {
+            if (ids.isEmpty()) remove(HOME_APPS) else putStringSet(HOME_APPS, ids)
+        }.apply()
+    }
+
+    fun setPuzzleApps(ids: Set<String>) {
+        prefs.edit().apply {
+            putStringSet(PUZZLE_APPS, ids)
+            putBoolean(PUZZLE_CONFIGURED, true)
+        }.apply()
+    }
+
+    private fun readSet(key: String): Set<String> =
+        prefs.getStringSet(key, emptySet()) ?: emptySet()
 
     /** Null means every app needs the arithmetic gate. */
-    val puzzleApps: Flow<Set<String>?> = dataStore.data.map { prefs ->
-        if (prefs[PUZZLE_CONFIGURED] == true) prefs[PUZZLE_APPS] ?: emptySet() else null
-    }
+    private fun readPuzzleApps(): Set<String>? =
+        if (prefs.getBoolean(PUZZLE_CONFIGURED, false)) readSet(PUZZLE_APPS) else null
 
-    suspend fun setHomeApps(ids: Set<String>) {
-        dataStore.edit { prefs ->
-            if (ids.isEmpty()) prefs.remove(HOME_APPS) else prefs[HOME_APPS] = ids
-        }
-    }
-
-    suspend fun setPuzzleApps(ids: Set<String>) {
-        dataStore.edit { prefs ->
-            prefs[PUZZLE_APPS] = ids
-            prefs[PUZZLE_CONFIGURED] = true
-        }
+    private companion object {
+        const val HOME_APPS = "home_apps"
+        const val PUZZLE_APPS = "puzzle_apps"
+        const val PUZZLE_CONFIGURED = "puzzle_configured"
     }
 }

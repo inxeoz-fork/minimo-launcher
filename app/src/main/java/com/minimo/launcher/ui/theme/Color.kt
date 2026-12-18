@@ -7,6 +7,8 @@ object LcdMetroColors {
     val Background = Color(0xFF8D9A82)
     val Tile = Color(0xFF475240)
     val TileHover = Color(0xFF3A4434)
+    val TilePressed = Color(0xFF2E3629)
+    val NextPressed = Color(0xFF1D221A)
     val Ink = Color(0xFF1D221A)
     val Muted = Color(0xFF353E30)
     val Rule = Color(0xFF5B6753)

@@ -2,16 +2,17 @@ package com.minimo.launcher.ui.home.metro
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class MetroState(
     val initialLoaded: Boolean = false,
@@ -34,28 +35,10 @@ class MetroViewModel(
     val searchState = TextFieldState()
 
     init {
-        val packageManager = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val queryFlags = PackageManager.MATCH_DEFAULT_ONLY
-        val apps = packageManager.queryIntentActivities(intent, queryFlags)
-            .asSequence()
-            .filter { it.activityInfo.enabled }
-            .map { info ->
-                MetroAppInfo(
-                    packageName = info.activityInfo.packageName,
-                    activityName = info.activityInfo.name,
-                    name = info.loadLabel(packageManager).toString()
-                )
-            }
-            .distinctBy { it.id }
-            .sortedBy { it.name.lowercase() }
-            .toList()
-
-        _state.value = MetroState(
-            initialLoaded = true,
-            allApps = apps,
-            filteredApps = apps
-        )
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.Default) { loadApps() }
+            _state.update { it.copy(initialLoaded = true, allApps = apps, filteredApps = apps) }
+        }
 
         viewModelScope.launch {
             snapshotFlow { searchState.text.toString().trim() }.collect { query ->
@@ -83,17 +66,35 @@ class MetroViewModel(
         }
     }
 
+    private fun loadApps(): List<MetroAppInfo> {
+        val packageManager = context.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(intent, 0)
+            .asSequence()
+            .filter { it.activityInfo.enabled && it.activityInfo.applicationInfo.enabled }
+            .map { info ->
+                MetroAppInfo(
+                    packageName = info.activityInfo.packageName,
+                    activityName = info.activityInfo.name,
+                    name = info.loadLabel(packageManager).toString()
+                )
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.name.lowercase() }
+            .toList()
+    }
+
     fun toggleHome(app: MetroAppInfo) {
         val current = _state.value.homeAppIds
         val updated = if (app.id in current) current - app.id else current + app.id
-        viewModelScope.launch { preferences.setHomeApps(updated) }
+        preferences.setHomeApps(updated)
     }
 
     fun togglePuzzle(app: MetroAppInfo) {
         val state = _state.value
         val current = state.puzzleAppIds ?: state.allApps.map { it.id }.toSet()
         val updated = if (app.id in current) current - app.id else current + app.id
-        viewModelScope.launch { preferences.setPuzzleApps(updated) }
+        preferences.setPuzzleApps(updated)
     }
 
     fun launch(app: MetroAppInfo) {
@@ -112,7 +113,7 @@ class MetroViewModel(
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val appContext = context.applicationContext
-                return MetroViewModel(appContext, MetroPreferences(appContext.metroDataStore)) as T
+                return MetroViewModel(appContext, MetroPreferences(appContext)) as T
             }
         }
     }

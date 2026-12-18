@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,10 +29,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
@@ -47,6 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.focus.FocusRequester
@@ -61,6 +69,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -78,6 +88,40 @@ import java.time.LocalDateTime
 private val CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm")
 
 private enum class MetroScreen { Home, All, Settings }
+
+private enum class MetroWidthClass { Compact, Medium, Expanded }
+private enum class MetroHeightClass { Compact, Medium, Expanded }
+
+private data class MetroWindow(val width: MetroWidthClass, val height: MetroHeightClass)
+
+/** Window size classes: 600/840 dp wide and 480/900 dp high, read from the Compose window. */
+@Composable
+private fun rememberMetroWindow(): MetroWindow {
+    val size = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    return remember(size, density) {
+        val widthDp = with(density) { size.width.toDp() }
+        val heightDp = with(density) { size.height.toDp() }
+        MetroWindow(
+            width = when {
+                widthDp < 600.dp -> MetroWidthClass.Compact
+                widthDp < 840.dp -> MetroWidthClass.Medium
+                else -> MetroWidthClass.Expanded
+            },
+            height = when {
+                heightDp < 480.dp -> MetroHeightClass.Compact
+                heightDp < 900.dp -> MetroHeightClass.Medium
+                else -> MetroHeightClass.Expanded
+            }
+        )
+    }
+}
+
+private fun metroGutter(width: MetroWidthClass): Dp = when (width) {
+    MetroWidthClass.Compact -> 16.dp
+    MetroWidthClass.Medium -> 24.dp
+    MetroWidthClass.Expanded -> 32.dp
+}
 
 private data class GatePuzzle(val n1: Int, val n2: Int) {
     val answer: Int get() = n1 + n2
@@ -110,6 +154,7 @@ fun MetroLauncherScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val window = rememberMetroWindow()
     var screen by rememberSaveable { mutableStateOf(MetroScreen.Home) }
     var toast by remember { mutableStateOf<String?>(null) }
     val settingsSearchState = remember { TextFieldState() }
@@ -204,6 +249,7 @@ fun MetroLauncherScreen(
             when (screen) {
                 MetroScreen.Home -> MetroHomeScreen(
                     homeApps = homeApps,
+                    window = window,
                     onAppClick = { openApp(it) },
                     onAllAppsClick = { screen = MetroScreen.All }
                 )
@@ -211,6 +257,7 @@ fun MetroLauncherScreen(
                 MetroScreen.All -> MetroAllAppsScreen(
                     apps = state.filteredApps,
                     searchState = viewModel.searchState,
+                    window = window,
                     onAppClick = { openApp(it) },
                     onSettingsClick = { screen = MetroScreen.Settings }
                 )
@@ -218,6 +265,7 @@ fun MetroLauncherScreen(
                 MetroScreen.Settings -> MetroSettingsScreen(
                     apps = allApps,
                     searchState = settingsSearchState,
+                    window = window,
                     homeApps = state.homeAppIds,
                     puzzleApps = puzzleApps,
                     onTogglePuzzle = { viewModel.togglePuzzle(it) },
@@ -233,6 +281,7 @@ fun MetroLauncherScreen(
             gateApp?.let { app ->
                 MetroGate(
                     appName = app.name,
+                    window = window,
                     puzzle = gatePuzzle,
                     input = gateInput,
                     message = gateMessage,
@@ -271,28 +320,54 @@ private fun rememberCurrentMetroTime(): LocalDateTime {
 @Composable
 private fun MetroHomeScreen(
     homeApps: List<MetroAppInfo>,
+    window: MetroWindow,
     onAppClick: (MetroAppInfo) -> Unit,
     onAllAppsClick: () -> Unit
 ) {
     val formatter = CLOCK_FORMATTER
     val now = rememberCurrentMetroTime()
+    val shortHeight = window.height == MetroHeightClass.Compact
+    val gutter = metroGutter(window.width)
+    val clockSize = when {
+        shortHeight -> 40.sp
+        window.width == MetroWidthClass.Compact -> 60.sp
+        window.width == MetroWidthClass.Medium -> 72.sp
+        else -> 88.sp
+    }
+    val tileHeight = if (shortHeight) 56.dp else when (window.width) {
+        MetroWidthClass.Compact -> 64.dp
+        MetroWidthClass.Medium -> 72.dp
+        MetroWidthClass.Expanded -> 80.dp
+    }
+    val tileFontSize = if (shortHeight) 16.sp else when (window.width) {
+        MetroWidthClass.Compact -> 18.sp
+        MetroWidthClass.Medium -> 20.sp
+        MetroWidthClass.Expanded -> 22.sp
+    }
+    val tileGap = if (shortHeight) 8.dp else 10.dp
+    val tileIndent = if (window.width == MetroWidthClass.Compact) 20.dp else 24.dp
+    val tileColumnWidth = when (window.width) {
+        MetroWidthClass.Compact -> 560.dp
+        MetroWidthClass.Medium -> 640.dp
+        MetroWidthClass.Expanded -> 760.dp
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = gutter, vertical = if (shortHeight) 8.dp else 16.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 20.dp),
+                .padding(vertical = if (shortHeight) 4.dp else 20.dp),
             contentAlignment = Alignment.Center
         ) {
             MetroText(
                 text = formatter.format(now),
                 color = LcdMetroColors.Ink,
-                fontSize = 60.sp,
-                lineHeight = 60.sp,
+                fontSize = clockSize,
+                lineHeight = clockSize,
                 fontWeight = FontWeight.W600,
                 fontFamily = MetroFontFamily,
                 letterSpacing = 0.04.em
@@ -304,51 +379,66 @@ private fun MetroHomeScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (homeApps.isEmpty()) {
-                MetroText(
-                    text = stringResource(R.string.no_apps_home),
-                    color = LcdMetroColors.Muted,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = MetroFontFamily,
-                    letterSpacing = 0.08.em,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp)
-                )
-            } else {
-                homeApps.forEach { app ->
-                    MetroHomeTile(app = app, onClick = { onAppClick(app) })
-                    Spacer(modifier = Modifier.height(10.dp))
+            Column(modifier = Modifier.fillMaxWidth().widthIn(max = tileColumnWidth)) {
+                if (homeApps.isEmpty()) {
+                    MetroText(
+                        text = stringResource(R.string.no_apps_home),
+                        color = LcdMetroColors.Muted,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = MetroFontFamily,
+                        letterSpacing = 0.08.em,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp)
+                    )
+                } else {
+                    homeApps.forEach { app ->
+                        MetroHomeTile(
+                            app = app,
+                            height = tileHeight,
+                            fontSize = tileFontSize,
+                            indent = tileIndent,
+                            onClick = { onAppClick(app) }
+                        )
+                        Spacer(modifier = Modifier.height(tileGap))
+                    }
                 }
             }
         }
 
         MetroNextButton(
             text = stringResource(R.string.all_apps),
-            height = 58.dp,
-            fontSize = 15.sp,
+            height = if (shortHeight) 48.dp else 58.dp,
+            fontSize = if (shortHeight) 14.sp else 15.sp,
             onClick = onAllAppsClick
         )
     }
 }
 
 @Composable
-private fun MetroHomeTile(app: MetroAppInfo, onClick: () -> Unit) {
+private fun MetroHomeTile(
+    app: MetroAppInfo,
+    height: Dp,
+    fontSize: TextUnit,
+    indent: Dp,
+    onClick: () -> Unit
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(height)
             .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onClick)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = indent),
         contentAlignment = Alignment.CenterStart
     ) {
         MetroLabel(
             text = app.name.uppercase(),
-            size = 18.sp,
+            size = fontSize,
             color = LcdMetroColors.OnTile,
             letterSpacing = 0.08.em
         )
@@ -359,11 +449,16 @@ private fun MetroHomeTile(app: MetroAppInfo, onClick: () -> Unit) {
 private fun MetroAllAppsScreen(
     apps: List<MetroAppInfo>,
     searchState: TextFieldState,
+    window: MetroWindow,
     onAppClick: (MetroAppInfo) -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val listState = rememberLazyListState()
+    val listState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    val shortHeight = window.height == MetroHeightClass.Compact
+    val gutter = metroGutter(window.width)
+    val appFontSize = if (shortHeight) 16.sp else if (window.width == MetroWidthClass.Compact) 19.sp else 20.sp
+    val rowPadding = if (shortHeight) 6.dp else 10.dp
 
     val grouped = remember(apps) {
         val byLetter = apps.groupBy {
@@ -384,19 +479,29 @@ private fun MetroAllAppsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+            .padding(start = gutter, end = 8.dp, top = if (shortHeight) 8.dp else 12.dp, bottom = 8.dp)
     ) {
-        MetroSearchField(searchState = searchState)
+        MetroSearchField(
+            searchState = searchState,
+            height = if (shortHeight) 44.dp else 52.dp,
+            fontSize = if (shortHeight) 14.sp else 15.sp
+        )
 
         Row(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(top = 12.dp)
+                .padding(top = if (shortHeight) 8.dp else 12.dp)
         ) {
-            LazyColumn(
+            LazyVerticalGrid(
                 state = listState,
+                columns = if (window.width == MetroWidthClass.Compact) {
+                    GridCells.Fixed(1)
+                } else {
+                    GridCells.Adaptive(minSize = 220.dp)
+                },
                 modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.Top
             ) {
                 items(
@@ -406,6 +511,9 @@ private fun MetroAllAppsScreen(
                             is AllAppsEntry.Header -> "header-${entry.letter}"
                             is AllAppsEntry.App -> entry.app.id
                         }
+                    },
+                    span = { entry ->
+                        if (entry is AllAppsEntry.Header) GridItemSpan(maxLineSpan) else GridItemSpan(1)
                     }
                 ) { entry ->
                     when (entry) {
@@ -436,7 +544,7 @@ private fun MetroAllAppsScreen(
                         is AllAppsEntry.App -> MetroText(
                             text = entry.app.name.uppercase(),
                             color = LcdMetroColors.Ink,
-                            fontSize = 19.sp,
+                            fontSize = appFontSize,
                             fontWeight = FontWeight.W600,
                             fontFamily = MetroFontFamily,
                             letterSpacing = 0.02.em,
@@ -444,38 +552,17 @@ private fun MetroAllAppsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onAppClick(entry.app) }
-                                .padding(vertical = 10.dp, horizontal = 8.dp)
+                                .padding(vertical = rowPadding, horizontal = 8.dp)
                         )
                     }
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .width(24.dp)
-                    .fillMaxHeight()
-                    .padding(vertical = 2.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                for (letter in 'A'..'Z') {
-                    val index = grouped.second[letter.toString()]
-                    MetroText(
-                        text = letter.toString(),
-                        color = if (index != null) LcdMetroColors.Ink else LcdMetroColors.Rule,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = MetroFontFamily,
-                        modifier = if (index != null) {
-                            Modifier.clickable {
-                                scope.launch { listState.scrollToItem(index) }
-                            }
-                        } else {
-                            Modifier
-                        }
-                    )
-                }
-            }
+            MetroAlphabetIndex(
+                firstIndex = grouped.second,
+                window = window,
+                onLetter = { scope.launch { listState.scrollToItem(it) } }
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -487,10 +574,105 @@ private fun MetroAllAppsScreen(
         )
         MetroNextButton(
             text = "LAUNCHER SETTINGS",
-            height = 48.dp,
-            fontSize = 13.sp,
+            height = if (shortHeight) 44.dp else 48.dp,
+            fontSize = if (shortHeight) 12.sp else 13.sp,
             onClick = onSettingsClick
         )
+    }
+}
+
+@Composable
+private fun MetroAlphabetIndex(
+    firstIndex: Map<String, Int>,
+    window: MetroWindow,
+    onLetter: (Int) -> Unit
+) {
+    val compactHeight = window.height == MetroHeightClass.Compact
+    val indexWidth = when (window.width) {
+        MetroWidthClass.Compact -> 20.dp
+        MetroWidthClass.Medium -> 28.dp
+        MetroWidthClass.Expanded -> 32.dp
+    }
+    BoxWithConstraints(
+        modifier = Modifier
+            .width(if (compactHeight) indexWidth + 16.dp else indexWidth)
+            .fillMaxHeight()
+            .padding(vertical = 2.dp)
+    ) {
+        val rows = if (compactHeight) 13 else 26
+        val rowHeight = minOf(maxHeight / rows, 20.dp)
+        val fontSize = with(LocalDensity.current) {
+            maxOf(if (compactHeight) 8.dp else 6.dp, minOf(rowHeight * 0.7f, 10.dp)).toSp()
+        }
+        if (compactHeight) {
+            Row(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                MetroAlphabetColumn(
+                    letters = 'A'..'M',
+                    firstIndex = firstIndex,
+                    rowHeight = rowHeight,
+                    fontSize = fontSize,
+                    modifier = Modifier.weight(1f),
+                    onLetter = onLetter
+                )
+                MetroAlphabetColumn(
+                    letters = 'N'..'Z',
+                    firstIndex = firstIndex,
+                    rowHeight = rowHeight,
+                    fontSize = fontSize,
+                    modifier = Modifier.weight(1f),
+                    onLetter = onLetter
+                )
+            }
+        } else {
+            MetroAlphabetColumn(
+                letters = 'A'..'Z',
+                firstIndex = firstIndex,
+                rowHeight = rowHeight,
+                fontSize = fontSize,
+                modifier = Modifier.fillMaxWidth(),
+                onLetter = onLetter
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetroAlphabetColumn(
+    letters: CharRange,
+    firstIndex: Map<String, Int>,
+    rowHeight: Dp,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    onLetter: (Int) -> Unit
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        for (letter in letters) {
+            val index = firstIndex[letter.toString()]
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(rowHeight)
+                    .then(
+                        if (index != null) Modifier.clickable { onLetter(index) } else Modifier
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                MetroText(
+                    text = letter.toString(),
+                    color = if (index != null) LcdMetroColors.Ink else LcdMetroColors.Rule,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = MetroFontFamily
+                )
+            }
+        }
     }
 }
 
@@ -498,6 +680,7 @@ private fun MetroAllAppsScreen(
 private fun MetroSettingsScreen(
     apps: List<MetroAppInfo>,
     searchState: TextFieldState,
+    window: MetroWindow,
     homeApps: Set<String>,
     puzzleApps: Set<String>,
     onTogglePuzzle: (MetroAppInfo) -> Unit,
@@ -510,10 +693,26 @@ private fun MetroSettingsScreen(
     } else {
         apps.filter { it.name.contains(query, ignoreCase = true) }
     }
+    val shortHeight = window.height == MetroHeightClass.Compact
+    val gutter = metroGutter(window.width)
+    val controlWidth = when (window.width) {
+        MetroWidthClass.Compact -> 54.dp
+        MetroWidthClass.Medium -> 64.dp
+        MetroWidthClass.Expanded -> 72.dp
+    }
+    val controlHeight = if (shortHeight) 36.dp else 44.dp
+    val controlFontSize = if (window.width == MetroWidthClass.Compact) 10.sp else 12.sp
+    val appFontSize = when (window.width) {
+        MetroWidthClass.Compact -> 13.sp
+        MetroWidthClass.Medium -> 15.sp
+        MetroWidthClass.Expanded -> 16.sp
+    }
+    val sectionGap = if (shortHeight) 8.dp else 12.dp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 8.dp)
+            .padding(start = gutter, end = 8.dp, top = sectionGap, bottom = 8.dp)
     ) {
         Row(
             modifier = Modifier
@@ -537,9 +736,13 @@ private fun MetroSettingsScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        MetroSearchField(searchState = searchState)
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(sectionGap))
+        MetroSearchField(
+            searchState = searchState,
+            height = if (shortHeight) 44.dp else 52.dp,
+            fontSize = if (shortHeight) 14.sp else 15.sp
+        )
+        Spacer(modifier = Modifier.height(sectionGap))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -555,8 +758,16 @@ private fun MetroSettingsScreen(
                 letterSpacing = 0.08.em,
                 modifier = Modifier.weight(1f)
             )
-            SettingHeader(text = stringResource(R.string.puzzle_column))
-            SettingHeader(text = stringResource(R.string.home_column))
+            SettingHeader(
+                text = stringResource(R.string.puzzle_column),
+                width = controlWidth,
+                fontSize = controlFontSize
+            )
+            SettingHeader(
+                text = stringResource(R.string.home_column),
+                width = controlWidth,
+                fontSize = controlFontSize
+            )
         }
 
         LazyColumn(
@@ -569,13 +780,13 @@ private fun MetroSettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = if (shortHeight) 6.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MetroText(
                         text = app.name.uppercase(),
                         color = LcdMetroColors.Ink,
-                        fontSize = 13.sp,
+                        fontSize = appFontSize,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = MetroFontFamily,
                         letterSpacing = 0.02.em,
@@ -586,11 +797,17 @@ private fun MetroSettingsScreen(
                     )
                     SettingToggle(
                         on = app.id in puzzleApps,
+                        width = controlWidth,
+                        height = controlHeight,
+                        fontSize = controlFontSize,
                         onClick = { onTogglePuzzle(app) }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     SettingToggle(
                         on = app.id in homeApps,
+                        width = controlWidth,
+                        height = controlHeight,
+                        fontSize = controlFontSize,
                         onClick = { onToggleHome(app) }
                     )
                 }
@@ -606,26 +823,32 @@ private fun MetroSettingsScreen(
 }
 
 @Composable
-private fun SettingHeader(text: String) {
+private fun SettingHeader(text: String, width: Dp, fontSize: TextUnit) {
     MetroText(
         text = text,
         color = LcdMetroColors.Muted,
-        fontSize = 10.sp,
+        fontSize = fontSize,
         fontWeight = FontWeight.Bold,
         fontFamily = MetroFontFamily,
         letterSpacing = 0.08.em,
         textAlign = TextAlign.Center,
-        modifier = Modifier.width(54.dp)
+        modifier = Modifier.width(width)
     )
 }
 
 @Composable
-private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
+private fun SettingToggle(
+    on: Boolean,
+    width: Dp,
+    height: Dp,
+    fontSize: TextUnit,
+    onClick: () -> Unit
+) {
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .width(54.dp)
-            .height(30.dp)
+            .width(width)
+            .height(height)
             .background(if (on) LcdMetroColors.Tile else LcdMetroColors.Rule)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -633,7 +856,7 @@ private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
         MetroText(
             text = stringResource(if (on) R.string.toggle_on else R.string.toggle_off),
             color = if (on) LcdMetroColors.OnTile else LcdMetroColors.Ink,
-            fontSize = 10.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             fontFamily = MetroFontFamily
         )
@@ -643,6 +866,7 @@ private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun MetroGate(
     appName: String,
+    window: MetroWindow,
     puzzle: GatePuzzle,
     input: String,
     message: String,
@@ -653,6 +877,20 @@ private fun MetroGate(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val shortHeight = window.height == MetroHeightClass.Compact
+    val gutter = metroGutter(window.width)
+    val maxContentWidth = when (window.width) {
+        MetroWidthClass.Compact -> 242.dp
+        MetroWidthClass.Medium -> 320.dp
+        MetroWidthClass.Expanded -> 420.dp
+    }
+    val spacing = if (shortHeight) 4.dp else 12.dp
+    val numberSize = if (shortHeight) 22.sp else 32.sp
+    val plusSize = if (shortHeight) 18.sp else 26.sp
+    val inputSize = if (shortHeight) 20.sp else 28.sp
+    val inputHeight = if (shortHeight) 38.dp else 50.dp
+    val keyHeight = if (shortHeight) 34.dp else 46.dp
+    val keyFontSize = if (shortHeight) 16.sp else 20.sp
 
     Box(
         modifier = Modifier
@@ -684,59 +922,67 @@ private fun MetroGate(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = maxContentWidth)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = gutter, vertical = if (shortHeight) 6.dp else 16.dp)
         ) {
-            MetroLabel(text = appName.uppercase(), size = 17.sp, letterSpacing = 0.14.em)
-            Spacer(modifier = Modifier.height(20.dp))
+            MetroLabel(
+                text = appName.uppercase(),
+                size = if (shortHeight) 13.sp else 17.sp,
+                letterSpacing = 0.14.em
+            )
+            Spacer(modifier = Modifier.height(spacing))
 
             Row(verticalAlignment = Alignment.Bottom) {
                 MetroText(
                     text = puzzle.n1.toString(),
                     color = LcdMetroColors.Ink,
-                    fontSize = 32.sp,
+                    fontSize = numberSize,
                     fontWeight = FontWeight.Bold,
                     fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(spacing))
                 MetroText(
                     text = "+",
                     color = LcdMetroColors.Ink,
-                    fontSize = 26.sp,
+                    fontSize = plusSize,
                     fontWeight = FontWeight.Bold,
                     fontFamily = MetroFontFamily
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(spacing))
                 MetroText(
                     text = puzzle.n2.toString(),
                     color = LcdMetroColors.Ink,
-                    fontSize = 32.sp,
+                    fontSize = numberSize,
                     fontWeight = FontWeight.Bold,
                     fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(spacing))
             Box(
                 modifier = Modifier
-                    .width(210.dp)
+                    .fillMaxWidth()
                     .height(2.dp)
                     .background(LcdMetroColors.Ink)
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(spacing))
 
             Box(
                 modifier = Modifier
-                    .width(210.dp)
-                    .height(50.dp)
+                    .fillMaxWidth()
+                    .height(inputHeight)
                     .background(LcdMetroColors.Tile),
                 contentAlignment = Alignment.Center
             ) {
                 MetroText(
                     text = input.ifEmpty { "_" },
                     color = LcdMetroColors.OnTile,
-                    fontSize = 28.sp,
+                    fontSize = inputSize,
                     fontWeight = FontWeight.Bold,
                     fontFamily = MetroFontFamily,
                     letterSpacing = 0.2.em
@@ -752,39 +998,61 @@ private fun MetroGate(
                 modifier = Modifier.height(16.dp)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(modifier = Modifier.height(spacing))
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
                 for (row in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { digit -> GateKey(digit = digit, onClick = { onDigit(digit) }) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing)
+                    ) {
+                        row.forEach { digit ->
+                            GateKey(
+                                digit = digit,
+                                height = keyHeight,
+                                fontSize = keyFontSize,
+                                modifier = Modifier.weight(1f),
+                                onClick = { onDigit(digit) }
+                            )
+                        }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Spacer(modifier = Modifier.width(GATE_KEY_WIDTH))
-                    GateKey(digit = "0", onClick = { onDigit("0") })
-                    Spacer(modifier = Modifier.width(GATE_KEY_WIDTH))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing)
+                ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    GateKey(
+                        digit = "0",
+                        height = keyHeight,
+                        fontSize = keyFontSize,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onDigit("0") }
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
-private val GATE_KEY_WIDTH = 64.dp
-private val GATE_KEY_HEIGHT = 46.dp
-
 @Composable
-private fun GateKey(digit: String, onClick: () -> Unit) {
+private fun GateKey(
+    digit: String,
+    height: Dp,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Box(
-        modifier = Modifier
-            .width(GATE_KEY_WIDTH)
-            .height(GATE_KEY_HEIGHT)
+        modifier = modifier
+            .height(height)
             .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onClick),
         contentAlignment = Alignment.Center
     ) {
         MetroText(
             text = digit,
             color = LcdMetroColors.OnTile,
-            fontSize = 20.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             fontFamily = MetroFontFamily
         )
@@ -881,11 +1149,11 @@ private fun Modifier.metroPress(
 }
 
 @Composable
-private fun MetroSearchField(searchState: TextFieldState) {
+private fun MetroSearchField(searchState: TextFieldState, height: Dp, fontSize: TextUnit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(height)
             .padding(end = 8.dp)
             .background(LcdMetroColors.Tile),
         contentAlignment = Alignment.CenterStart
@@ -894,7 +1162,7 @@ private fun MetroSearchField(searchState: TextFieldState) {
             MetroText(
                 text = stringResource(R.string.search_apps),
                 color = LcdMetroColors.Placeholder,
-                fontSize = 15.sp,
+                fontSize = fontSize,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em,
@@ -908,7 +1176,7 @@ private fun MetroSearchField(searchState: TextFieldState) {
                 .padding(horizontal = 16.dp),
             textStyle = TextStyle(
                 color = LcdMetroColors.OnTile,
-                fontSize = 15.sp,
+                fontSize = fontSize,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em

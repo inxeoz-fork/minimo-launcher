@@ -1001,7 +1001,7 @@ private fun MetroGate(
                     ) {
                         row.forEach { digit ->
                             GateKey(
-                                digit = digit,
+                                label = digit,
                                 height = keyHeight,
                                 fontSize = keyFontSize,
                                 modifier = Modifier.weight(1f),
@@ -1016,13 +1016,19 @@ private fun MetroGate(
                 ) {
                     Spacer(modifier = Modifier.weight(1f))
                     GateKey(
-                        digit = "0",
+                        label = "0",
                         height = keyHeight,
                         fontSize = keyFontSize,
                         modifier = Modifier.weight(1f),
                         onClick = { onDigit("0") }
                     )
-                    Spacer(modifier = Modifier.weight(1f))
+                    GateKey(
+                        label = "X",
+                        height = keyHeight,
+                        fontSize = keyFontSize,
+                        modifier = Modifier.weight(1f),
+                        onClick = onDelete
+                    )
                 }
             }
         }
@@ -1031,7 +1037,7 @@ private fun MetroGate(
 
 @Composable
 private fun GateKey(
-    digit: String,
+    label: String,
     height: Dp,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
@@ -1044,7 +1050,7 @@ private fun GateKey(
         contentAlignment = Alignment.Center
     ) {
         MetroText(
-            text = digit,
+            text = label,
             color = LcdMetroColors.OnTile,
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,

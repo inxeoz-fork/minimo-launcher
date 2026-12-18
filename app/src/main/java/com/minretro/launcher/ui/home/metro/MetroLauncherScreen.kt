@@ -566,12 +566,6 @@ private fun MetroAllAppsScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(LcdMetroColors.Rule)
-        )
         MetroNextButton(
             text = "LAUNCHER SETTINGS",
             height = if (shortHeight) 44.dp else 48.dp,

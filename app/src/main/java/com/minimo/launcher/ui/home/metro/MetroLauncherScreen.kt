@@ -45,7 +45,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,18 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.entities.AppInfo
-import com.minimo.launcher.ui.home.HomeViewModel
-import com.minimo.launcher.ui.home.components.AppLaunchConfirmationDialog
-import com.minimo.launcher.ui.home.components.LaunchDelayDialog
-import com.minimo.launcher.ui.home.components.WhatsNewDialog
 import com.minimo.launcher.ui.theme.InterFontFamily
 import com.minimo.launcher.ui.theme.LcdMetroColors
-import com.minimo.launcher.utils.Constants
-import com.minimo.launcher.utils.HomeTimeFormat
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+
+private val CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm")
 
 private enum class MetroScreen { Home, All, Settings }
 
@@ -74,7 +69,7 @@ private data class GatePuzzle(val n1: Int, val n2: Int) {
 
 private sealed interface AllAppsEntry {
     data class Header(val letter: String) : AllAppsEntry
-    data class App(val app: AppInfo) : AllAppsEntry
+    data class App(val app: MetroAppInfo) : AllAppsEntry
 }
 
 /** Builds two three-digit numbers made from six different digits, with a four-digit sum. */
@@ -91,23 +86,17 @@ private fun makePuzzle(): GatePuzzle {
 
 /**
  * The LCD Metro design: a clock, text-only Home tiles, an A-Z app list, Launcher Settings, and an
- * arithmetic gate in front of puzzle apps. It uses the same [HomeViewModel] as the classic
- * launcher, so app data, favourites, and launching stay identical.
+ * arithmetic gate in front of puzzle apps. It reads only the app list and the saved sets.
  */
 @Composable
 fun MetroLauncherScreen(
-    viewModel: HomeViewModel,
-    statusBarVisible: Boolean,
-    onSettingsClick: () -> Unit,
-    onSupporterClick: () -> Unit,
-    onTogglePuzzleApp: (AppInfo, Set<String>?) -> Unit,
-    onToggleHomeApp: (AppInfo) -> Unit
+    viewModel: MetroViewModel
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(MetroScreen.Home) }
     var toast by remember { mutableStateOf<String?>(null) }
 
-    var gateApp by remember { mutableStateOf<AppInfo?>(null) }
+    var gateApp by remember { mutableStateOf<MetroAppInfo?>(null) }
     var gatePuzzle by remember { mutableStateOf(GatePuzzle(0, 0)) }
     var gateInput by rememberSaveable { mutableStateOf("") }
     var gateMessage by rememberSaveable { mutableStateOf("") }
@@ -125,9 +114,9 @@ fun MetroLauncherScreen(
         }
     }
 
-    fun launch(app: AppInfo) {
+    fun launch(app: MetroAppInfo) {
         toast = "Opening ${app.name}..."
-        viewModel.onAppLaunchRequest(app)
+        viewModel.launch(app)
     }
 
     fun submitGate() {
@@ -157,8 +146,8 @@ fun MetroLauncherScreen(
         gateMessage = ""
     }
 
-    fun openApp(app: AppInfo) {
-        val puzzleApps = state.metroPuzzleApps ?: state.allApps.map { it.id }.toSet()
+    fun openApp(app: MetroAppInfo) {
+        val puzzleApps = state.puzzleAppIds ?: state.allApps.map { it.id }.toSet()
         if (app.id !in puzzleApps) {
             launch(app)
             return
@@ -179,18 +168,11 @@ fun MetroLauncherScreen(
         toast = null
     }
 
-    val homeApps = remember(state.favouriteApps) {
-        state.favouriteApps.filter { it.folderId == null }
-    }
-    val allApps = remember(state.allApps) {
-        state.allApps.filter { it.packageName != Constants.MINIMO_SETTINGS_PACKAGE }
-            .sortedBy { it.name.lowercase() }
-    }
-    val puzzleApps = remember(state.metroPuzzleApps, state.allApps) {
-        state.metroPuzzleApps ?: state.allApps.map { it.id }.toSet()
-    }
+    val homeApps = state.homeApps
+    val allApps = state.allApps
+    val puzzleApps = state.puzzleAppIds ?: state.allApps.map { it.id }.toSet()
 
-    val topInsets = if (statusBarVisible) WindowInsets.statusBars else WindowInsets(0)
+    val topInsets = WindowInsets.statusBars
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -202,12 +184,11 @@ fun MetroLauncherScreen(
                 MetroScreen.Home -> MetroHomeScreen(
                     homeApps = homeApps,
                     onAppClick = { openApp(it) },
-                    onAllAppsClick = { screen = MetroScreen.All },
-                    onSettingsClick = onSettingsClick
+                    onAllAppsClick = { screen = MetroScreen.All }
                 )
 
                 MetroScreen.All -> MetroAllAppsScreen(
-                    apps = state.filteredAllApps,
+                    apps = state.filteredApps,
                     searchState = viewModel.searchState,
                     onAppClick = { openApp(it) },
                     onSettingsClick = { screen = MetroScreen.Settings }
@@ -215,9 +196,10 @@ fun MetroLauncherScreen(
 
                 MetroScreen.Settings -> MetroSettingsScreen(
                     apps = allApps,
+                    homeApps = state.homeAppIds,
                     puzzleApps = puzzleApps,
-                    onTogglePuzzle = { onTogglePuzzleApp(it, state.metroPuzzleApps) },
-                    onToggleHome = onToggleHomeApp,
+                    onTogglePuzzle = { viewModel.togglePuzzle(it) },
+                    onToggleHome = { viewModel.toggleHome(it) },
                     onDone = { goBack() }
                 )
             }
@@ -240,34 +222,6 @@ fun MetroLauncherScreen(
             }
         }
 
-        state.launchDelayDialog?.let { app ->
-            LaunchDelayDialog(
-                app = app,
-                onSave = viewModel::onUpdateLaunchDelay,
-                onDismiss = viewModel::onDismissLaunchDelayDialog
-            )
-        }
-
-        state.launchConfirmDialog?.let { pending ->
-            AppLaunchConfirmationDialog(
-                app = pending.app,
-                deadlineElapsedRealtimeMillis = pending.deadlineElapsedRealtimeMillis,
-                onLaunch = viewModel::onConfirmAppLaunch,
-                onDismiss = viewModel::onDismissAppLaunch
-            )
-        }
-
-        state.whatsNewDescription?.let { description ->
-            WhatsNewDialog(
-                description = description,
-                onSupporterClick = {
-                    viewModel.onDismissWhatsNew()
-                    onSupporterClick()
-                },
-                onDismiss = viewModel::onDismissWhatsNew
-            )
-        }
-
     }
 }
 
@@ -285,13 +239,11 @@ private fun rememberCurrentMetroTime(): LocalDateTime {
 
 @Composable
 private fun MetroHomeScreen(
-    homeApps: List<AppInfo>,
-    onAppClick: (AppInfo) -> Unit,
-    onAllAppsClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    homeApps: List<MetroAppInfo>,
+    onAppClick: (MetroAppInfo) -> Unit,
+    onAllAppsClick: () -> Unit
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { HomeTimeFormat.TwentyFourHour.createFormatter(locale) }
+    val formatter = CLOCK_FORMATTER
     val now = rememberCurrentMetroTime()
 
     Column(
@@ -302,8 +254,7 @@ private fun MetroHomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 20.dp)
-                .clickable(onClick = onSettingsClick),
+                .padding(vertical = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -355,7 +306,7 @@ private fun MetroHomeScreen(
 }
 
 @Composable
-private fun MetroHomeTile(app: AppInfo, onClick: () -> Unit) {
+private fun MetroHomeTile(app: MetroAppInfo, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -376,9 +327,9 @@ private fun MetroHomeTile(app: AppInfo, onClick: () -> Unit) {
 
 @Composable
 private fun MetroAllAppsScreen(
-    apps: List<AppInfo>,
+    apps: List<MetroAppInfo>,
     searchState: androidx.compose.foundation.text.input.TextFieldState,
-    onAppClick: (AppInfo) -> Unit,
+    onAppClick: (MetroAppInfo) -> Unit,
     onSettingsClick: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -547,10 +498,11 @@ private fun MetroAllAppsScreen(
 
 @Composable
 private fun MetroSettingsScreen(
-    apps: List<AppInfo>,
+    apps: List<MetroAppInfo>,
+    homeApps: Set<String>,
     puzzleApps: Set<String>,
-    onTogglePuzzle: (AppInfo) -> Unit,
-    onToggleHome: (AppInfo) -> Unit,
+    onTogglePuzzle: (MetroAppInfo) -> Unit,
+    onToggleHome: (MetroAppInfo) -> Unit,
     onDone: () -> Unit
 ) {
     Column(
@@ -627,7 +579,7 @@ private fun MetroSettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     SettingToggle(
-                        on = app.isFavourite,
+                        on = app.id in homeApps,
                         onClick = { onToggleHome(app) }
                     )
                 }

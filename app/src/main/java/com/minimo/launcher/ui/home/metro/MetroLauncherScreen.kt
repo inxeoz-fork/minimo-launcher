@@ -1,6 +1,15 @@
 package com.minimo.launcher.ui.home.metro
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
@@ -26,7 +35,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,9 +45,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -51,8 +62,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.theme.InterFontFamily
+import com.minimo.launcher.ui.theme.MetroFontFamily
+import com.minimo.launcher.ui.theme.MetroText
 import com.minimo.launcher.ui.theme.LcdMetroColors
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
@@ -227,12 +240,21 @@ fun MetroLauncherScreen(
 
 @Composable
 private fun rememberCurrentMetroTime(): LocalDateTime {
+    val context = LocalContext.current
     var time by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            time = LocalDateTime.now()
-            delay(30_000L)
+    LifecycleResumeEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                time = LocalDateTime.now()
+            }
         }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(Intent.ACTION_TIME_TICK),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onPauseOrDispose { context.unregisterReceiver(receiver) }
     }
     return time
 }
@@ -257,13 +279,13 @@ private fun MetroHomeScreen(
                 .padding(vertical = 20.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(
+            MetroText(
                 text = formatter.format(now),
                 color = LcdMetroColors.Ink,
                 fontSize = 60.sp,
                 lineHeight = 60.sp,
                 fontWeight = FontWeight.W600,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.04.em
             )
         }
@@ -276,12 +298,12 @@ private fun MetroHomeScreen(
             verticalArrangement = Arrangement.Center
         ) {
             if (homeApps.isEmpty()) {
-                Text(
+                MetroText(
                     text = "NO APPS ON HOME",
                     color = LcdMetroColors.Muted,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -311,8 +333,7 @@ private fun MetroHomeTile(app: MetroAppInfo, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .background(LcdMetroColors.Tile)
-            .clickable(onClick = onClick)
+            .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onClick)
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -365,12 +386,12 @@ private fun MetroAllAppsScreen(
             contentAlignment = Alignment.CenterStart
         ) {
             if (searchState.text.isEmpty()) {
-                Text(
+                MetroText(
                     text = "SEARCH APPS",
                     color = LcdMetroColors.Placeholder,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
@@ -384,7 +405,7 @@ private fun MetroAllAppsScreen(
                     color = LcdMetroColors.OnTile,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.08.em
                 )
             )
@@ -418,12 +439,12 @@ private fun MetroAllAppsScreen(
                                     .padding(top = 12.dp, bottom = 4.dp, end = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
+                                MetroText(
                                     text = entry.letter,
                                     color = LcdMetroColors.Ink,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = InterFontFamily
+                                    fontFamily = MetroFontFamily
                                 )
                                 Box(
                                     modifier = Modifier
@@ -435,12 +456,12 @@ private fun MetroAllAppsScreen(
                             }
                         }
 
-                        is AllAppsEntry.App -> Text(
+                        is AllAppsEntry.App -> MetroText(
                             text = entry.app.name.uppercase(),
                             color = LcdMetroColors.Ink,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.W600,
-                            fontFamily = InterFontFamily,
+                            fontFamily = MetroFontFamily,
                             letterSpacing = 0.02.em,
                             maxLines = 1,
                             modifier = Modifier
@@ -462,12 +483,12 @@ private fun MetroAllAppsScreen(
             ) {
                 for (letter in 'A'..'Z') {
                     val index = grouped.second[letter.toString()]
-                    Text(
+                    MetroText(
                         text = letter.toString(),
                         color = if (index != null) LcdMetroColors.Ink else LcdMetroColors.Rule,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = InterFontFamily,
+                        fontFamily = MetroFontFamily,
                         modifier = if (index != null) {
                             Modifier.clickable {
                                 scope.launch { listState.scrollToItem(index) }
@@ -520,8 +541,7 @@ private fun MetroSettingsScreen(
             MetroLabel(text = "LAUNCHER SETTINGS", size = 15.sp)
             Box(
                 modifier = Modifier
-                    .background(LcdMetroColors.Tile)
-                    .clickable(onClick = onDone)
+                    .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onDone)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 MetroLabel(text = "DONE", size = 12.sp, color = LcdMetroColors.OnTile)
@@ -535,12 +555,12 @@ private fun MetroSettingsScreen(
                 .padding(end = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            MetroText(
                 text = "APP",
                 color = LcdMetroColors.Muted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em,
                 modifier = Modifier.weight(1f)
             )
@@ -561,12 +581,12 @@ private fun MetroSettingsScreen(
                         .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    MetroText(
                         text = app.name.uppercase(),
                         color = LcdMetroColors.Ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        fontFamily = InterFontFamily,
+                        fontFamily = MetroFontFamily,
                         letterSpacing = 0.02.em,
                         maxLines = 1,
                         modifier = Modifier
@@ -596,12 +616,12 @@ private fun MetroSettingsScreen(
 
 @Composable
 private fun SettingHeader(text: String) {
-    Text(
+    MetroText(
         text = text,
         color = LcdMetroColors.Muted,
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
-        fontFamily = InterFontFamily,
+        fontFamily = MetroFontFamily,
         letterSpacing = 0.08.em,
         textAlign = TextAlign.Center,
         modifier = Modifier.width(54.dp)
@@ -614,16 +634,19 @@ private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .width(54.dp)
             .height(30.dp)
-            .background(if (on) LcdMetroColors.Tile else LcdMetroColors.Rule)
-            .clickable(onClick = onClick),
+            .metroPress(
+                if (on) LcdMetroColors.Tile else LcdMetroColors.Rule,
+                LcdMetroColors.TilePressed,
+                onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        MetroText(
             text = if (on) "ON" else "OFF",
             color = if (on) LcdMetroColors.OnTile else LcdMetroColors.Ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily
+            fontFamily = MetroFontFamily
         )
     }
 }
@@ -678,29 +701,29 @@ private fun MetroGate(
             Spacer(modifier = Modifier.height(20.dp))
 
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(
+                MetroText(
                     text = puzzle.n1.toString(),
                     color = LcdMetroColors.Ink,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
+                MetroText(
                     text = "+",
                     color = LcdMetroColors.Ink,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily
+                    fontFamily = MetroFontFamily
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
+                MetroText(
                     text = puzzle.n2.toString(),
                     color = LcdMetroColors.Ink,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.1.em
                 )
             }
@@ -721,21 +744,21 @@ private fun MetroGate(
                     .background(LcdMetroColors.Tile),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
+                MetroText(
                     text = input.ifEmpty { "_" },
                     color = LcdMetroColors.OnTile,
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = InterFontFamily,
+                    fontFamily = MetroFontFamily,
                     letterSpacing = 0.2.em
                 )
             }
-            Text(
+            MetroText(
                 text = message,
                 color = LcdMetroColors.Ink,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = InterFontFamily,
+                fontFamily = MetroFontFamily,
                 letterSpacing = 0.08.em,
                 modifier = Modifier.height(16.dp)
             )
@@ -766,16 +789,15 @@ private fun GateKey(digit: String, onClick: () -> Unit) {
         modifier = Modifier
             .width(GATE_KEY_WIDTH)
             .height(GATE_KEY_HEIGHT)
-            .background(LcdMetroColors.Tile)
-            .clickable(onClick = onClick),
+            .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        MetroText(
             text = digit,
             color = LcdMetroColors.OnTile,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily
+            fontFamily = MetroFontFamily
         )
     }
 }
@@ -791,16 +813,15 @@ private fun MetroNextButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .background(LcdMetroColors.TileHover)
-            .clickable(onClick = onClick),
+            .metroPress(LcdMetroColors.TileHover, LcdMetroColors.NextPressed, onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        MetroText(
             text = text,
             color = LcdMetroColors.OnTile,
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
-            fontFamily = InterFontFamily,
+            fontFamily = MetroFontFamily,
             letterSpacing = 0.12.em,
             textAlign = TextAlign.Center
         )
@@ -816,12 +837,12 @@ private fun MetroToast(message: String, modifier: Modifier) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        MetroText(
             text = message,
             color = LcdMetroColors.OnTile,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = InterFontFamily,
+            fontFamily = MetroFontFamily,
             letterSpacing = 0.06.em
         )
     }
@@ -834,13 +855,38 @@ private fun MetroLabel(
     color: Color = LcdMetroColors.Ink,
     letterSpacing: androidx.compose.ui.unit.TextUnit = 0.08.em
 ) {
-    Text(
+    MetroText(
         text = text,
         color = color,
         fontSize = size,
         fontWeight = FontWeight.Bold,
-        fontFamily = InterFontFamily,
+        fontFamily = MetroFontFamily,
         letterSpacing = letterSpacing,
         maxLines = 1
     )
+}
+
+
+/** Tile feedback from the design: a 60 ms colour change and a 0.99 press scale. */
+@Composable
+private fun Modifier.metroPress(
+    base: Color,
+    pressed: Color,
+    onClick: () -> Unit
+): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    val color by animateColorAsState(
+        targetValue = if (isPressed) pressed else base,
+        animationSpec = tween(60),
+        label = "metro_press_colour"
+    )
+    return this
+        .graphicsLayer {
+            val scale = if (isPressed) 0.99f else 1f
+            scaleX = scale
+            scaleY = scale
+        }
+        .background(color)
+        .clickable(interactionSource = interaction, indication = null, onClick = onClick)
 }

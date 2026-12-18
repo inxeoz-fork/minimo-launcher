@@ -1,36 +1,47 @@
 package com.minimo.launcher.ui.theme
 
-import androidx.compose.material3.Typography
-import androidx.compose.ui.text.font.Font
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.minimo.launcher.R
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 
-/** The design uses Inter for every label. */
-val InterFontFamily by lazy {
-    FontFamily(
-        Font(R.font.inter_regular, FontWeight.Normal),
-        Font(R.font.inter_semibold, FontWeight.SemiBold),
-        Font(R.font.inter_bold, FontWeight.Bold)
-    )
-}
+/** The device sans font. No font file is bundled with the app. */
+val MetroFontFamily: FontFamily = FontFamily.Default
 
-val MetroTypography = Typography().let { base ->
-    base.copy(
-        displayLarge = base.displayLarge.copy(fontFamily = InterFontFamily),
-        displayMedium = base.displayMedium.copy(fontFamily = InterFontFamily),
-        displaySmall = base.displaySmall.copy(fontFamily = InterFontFamily),
-        headlineLarge = base.headlineLarge.copy(fontFamily = InterFontFamily),
-        headlineMedium = base.headlineMedium.copy(fontFamily = InterFontFamily),
-        headlineSmall = base.headlineSmall.copy(fontFamily = InterFontFamily),
-        titleLarge = base.titleLarge.copy(fontFamily = InterFontFamily),
-        titleMedium = base.titleMedium.copy(fontFamily = InterFontFamily),
-        titleSmall = base.titleSmall.copy(fontFamily = InterFontFamily),
-        bodyLarge = base.bodyLarge.copy(fontFamily = InterFontFamily),
-        bodyMedium = base.bodyMedium.copy(fontFamily = InterFontFamily),
-        bodySmall = base.bodySmall.copy(fontFamily = InterFontFamily),
-        labelLarge = base.labelLarge.copy(fontFamily = InterFontFamily),
-        labelMedium = base.labelMedium.copy(fontFamily = InterFontFamily),
-        labelSmall = base.labelSmall.copy(fontFamily = InterFontFamily)
+/** A small text primitive. Material3 is not needed for flat labels. */
+@Composable
+fun MetroText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = LcdMetroColors.Ink,
+    fontSize: TextUnit = 16.sp,
+    fontWeight: FontWeight? = null,
+    fontFamily: FontFamily? = MetroFontFamily,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign? = null
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        style = TextStyle(
+            color = color,
+            fontFamily = fontFamily,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            lineHeight = lineHeight,
+            textAlign = textAlign ?: TextAlign.Start
+        )
     )
 }

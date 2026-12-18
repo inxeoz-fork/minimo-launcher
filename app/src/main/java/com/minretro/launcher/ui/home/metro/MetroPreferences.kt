@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.home.metro
+package com.minretro.launcher.ui.home.metro
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +18,12 @@ class MetroPreferences(context: Context) {
     private val _puzzleApps = MutableStateFlow(readPuzzleApps())
     val puzzleApps: StateFlow<Set<String>?> = _puzzleApps.asStateFlow()
 
+    val homeConfigured: Boolean
+        get() = prefs.getBoolean(HOME_CONFIGURED, false)
+
     fun setHomeApps(ids: Set<String>) {
         prefs.edit().apply {
+            putBoolean(HOME_CONFIGURED, true)
             if (ids.isEmpty()) remove(HOME_APPS) else putStringSet(HOME_APPS, ids)
         }.apply()
         _homeApps.value = ids
@@ -42,6 +46,7 @@ class MetroPreferences(context: Context) {
 
     private companion object {
         const val HOME_APPS = "home_apps"
+        const val HOME_CONFIGURED = "home_configured"
         const val PUZZLE_APPS = "puzzle_apps"
         const val PUZZLE_CONFIGURED = "puzzle_configured"
     }

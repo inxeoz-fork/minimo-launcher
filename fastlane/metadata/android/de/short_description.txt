@@ -1,1 +1,1 @@
-Minimalistischer Launcher: aufgeräumter Startbildschirm, weniger Bildschirmzeit
+Schlichter Text-Launcher mit A-Z-App-Liste

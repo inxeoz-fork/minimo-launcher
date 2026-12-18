@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Minimo Launcher</string>
+    <string name="app_name">MinRetro Launcher</string>
+    <string name="all_apps">ALL APPS</string>
+    <string name="app_column">APP</string>
+    <string name="done">DONE</string>
+    <string name="gate_enter_four_digits">ENTER FOUR DIGITS</string>
+    <string name="gate_try_again">TRY AGAIN</string>
+    <string name="home_column">HOME</string>
+    <string name="launcher_settings">LAUNCHER SETTINGS</string>
+    <string name="no_apps_home">NO APPS ON HOME</string>
+    <string name="opening_app">Opening %1$s...</string>
+    <string name="puzzle_column">PUZZLE</string>
+    <string name="search_apps">SEARCH APPS</string>
+    <string name="toggle_off">OFF</string>
+    <string name="toggle_on">ON</string>
 </resources>

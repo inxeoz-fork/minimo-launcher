@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace = "com.minimo.launcher"
+    namespace = "com.minretro.launcher"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.minimo.launcher"
+        applicationId = "com.minretro.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 180
-        versionName = "1.39.0"
+        versionCode = 1
+        versionName = "1.0.0"
     }
 
     buildFeatures {
@@ -21,16 +21,6 @@ android {
 
     androidResources {
         localeFilters += setOf("en")
-    }
-
-    flavorDimensions += "store"
-    productFlavors {
-        create("foss") {
-            dimension = "store"
-        }
-        create("playStore") {
-            dimension = "store"
-        }
     }
 
     buildTypes {

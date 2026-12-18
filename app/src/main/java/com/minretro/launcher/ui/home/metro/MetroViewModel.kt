@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.home.metro
+package com.minretro.launcher.ui.home.metro
 
 import android.content.Context
 import android.content.Intent
@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private val DEFAULT_HOME_NAMES = listOf("Phone", "Messages", "Maps", "Camera", "Clock")
 
 data class MetroState(
     val initialLoaded: Boolean = false,
@@ -38,6 +40,16 @@ class MetroViewModel(
         viewModelScope.launch {
             val apps = withContext(Dispatchers.Default) { loadApps() }
             _state.update { it.copy(initialLoaded = true, allApps = apps, filteredApps = apps) }
+            if (!preferences.homeConfigured) {
+                val defaults = DEFAULT_HOME_NAMES
+                    .mapNotNull { name -> apps.firstOrNull { it.name.equals(name, ignoreCase = true) } }
+                    .map { it.id }
+                    .toSet()
+                if (defaults.isNotEmpty()) {
+                    preferences.setHomeApps(defaults)
+                    _state.update { it.copy(homeAppIds = defaults) }
+                }
+            }
         }
 
         viewModelScope.launch {

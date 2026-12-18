@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.home.metro
+package com.minretro.launcher.ui.home.metro
 
 /** One launcher entry, read directly from the package manager. */
 data class MetroAppInfo(

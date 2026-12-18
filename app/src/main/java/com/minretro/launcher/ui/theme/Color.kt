@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.theme
+package com.minretro.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

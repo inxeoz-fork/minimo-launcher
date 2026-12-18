@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.home.metro
+package com.minretro.launcher.ui.home.metro
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -64,9 +65,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.minimo.launcher.ui.theme.MetroFontFamily
-import com.minimo.launcher.ui.theme.MetroText
-import com.minimo.launcher.ui.theme.LcdMetroColors
+import com.minretro.launcher.R
+import com.minretro.launcher.ui.theme.MetroFontFamily
+import com.minretro.launcher.ui.theme.MetroText
+import com.minretro.launcher.ui.theme.LcdMetroColors
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,6 +108,7 @@ fun MetroLauncherScreen(
     viewModel: MetroViewModel
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(MetroScreen.Home) }
     var toast by remember { mutableStateOf<String?>(null) }
 
@@ -128,18 +131,21 @@ fun MetroLauncherScreen(
     }
 
     fun launch(app: MetroAppInfo) {
-        toast = "Opening ${app.name}..."
+        toast = context.getString(
+            R.string.opening_app,
+            app.name.replaceFirstChar { it.uppercase() }
+        )
         viewModel.launch(app)
     }
 
     fun submitGate() {
         if (gateInput.length != 4) {
-            gateMessage = "ENTER FOUR DIGITS"
+            gateMessage = context.getString(R.string.gate_enter_four_digits)
             return
         }
         if (gateInput.toInt() != gatePuzzle.answer) {
             gateInput = ""
-            gateMessage = "TRY AGAIN"
+            gateMessage = context.getString(R.string.gate_try_again)
             return
         }
         val app = gateApp
@@ -299,7 +305,7 @@ private fun MetroHomeScreen(
         ) {
             if (homeApps.isEmpty()) {
                 MetroText(
-                    text = "NO APPS ON HOME",
+                    text = stringResource(R.string.no_apps_home),
                     color = LcdMetroColors.Muted,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -319,7 +325,7 @@ private fun MetroHomeScreen(
         }
 
         MetroNextButton(
-            text = "ALL APPS \u2192",
+            text = stringResource(R.string.all_apps),
             height = 58.dp,
             fontSize = 15.sp,
             onClick = onAllAppsClick
@@ -387,7 +393,7 @@ private fun MetroAllAppsScreen(
         ) {
             if (searchState.text.isEmpty()) {
                 MetroText(
-                    text = "SEARCH APPS",
+                    text = stringResource(R.string.search_apps),
                     color = LcdMetroColors.Placeholder,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -538,13 +544,18 @@ private fun MetroSettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            MetroLabel(text = "LAUNCHER SETTINGS", size = 15.sp)
+            MetroLabel(
+                text = stringResource(R.string.launcher_settings),
+                size = 15.sp,
+                letterSpacing = 0.12.em
+            )
             Box(
                 modifier = Modifier
-                    .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onDone)
+                    .background(LcdMetroColors.Tile)
+                    .clickable(onClick = onDone)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                MetroLabel(text = "DONE", size = 12.sp, color = LcdMetroColors.OnTile)
+                MetroLabel(text = stringResource(R.string.done), size = 12.sp, color = LcdMetroColors.OnTile)
             }
         }
 
@@ -556,7 +567,7 @@ private fun MetroSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             MetroText(
-                text = "APP",
+                text = stringResource(R.string.app_column),
                 color = LcdMetroColors.Muted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -564,8 +575,8 @@ private fun MetroSettingsScreen(
                 letterSpacing = 0.08.em,
                 modifier = Modifier.weight(1f)
             )
-            SettingHeader(text = "PUZZLE")
-            SettingHeader(text = "HOME")
+            SettingHeader(text = stringResource(R.string.puzzle_column))
+            SettingHeader(text = stringResource(R.string.home_column))
         }
 
         LazyColumn(
@@ -640,7 +651,7 @@ private fun SettingToggle(on: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         MetroText(
-            text = if (on) "ON" else "OFF",
+            text = stringResource(if (on) R.string.toggle_on else R.string.toggle_off),
             color = if (on) LcdMetroColors.OnTile else LcdMetroColors.Ink,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
@@ -851,7 +862,7 @@ private fun MetroLabel(
     text: String,
     size: androidx.compose.ui.unit.TextUnit,
     color: Color = LcdMetroColors.Ink,
-    letterSpacing: androidx.compose.ui.unit.TextUnit = 0.08.em
+    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
 ) {
     MetroText(
         text = text,

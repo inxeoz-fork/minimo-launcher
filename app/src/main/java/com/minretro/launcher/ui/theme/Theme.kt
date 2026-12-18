@@ -1,4 +1,4 @@
-package com.minimo.launcher.ui.theme
+package com.minretro.launcher.ui.theme
 
 import android.app.Activity
 import androidx.compose.runtime.Composable
@@ -14,9 +14,9 @@ fun AppTheme(content: @Composable () -> Unit) {
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = com.minimo.launcher.ui.theme.LcdMetroColors.Background.toArgb()
+            window.statusBarColor = com.minretro.launcher.ui.theme.LcdMetroColors.Background.toArgb()
             window.navigationBarColor =
-                com.minimo.launcher.ui.theme.LcdMetroColors.Background.toArgb()
+                com.minretro.launcher.ui.theme.LcdMetroColors.Background.toArgb()
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = true
             controller.isAppearanceLightNavigationBars = true

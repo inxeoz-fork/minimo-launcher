@@ -1,1 +1,1 @@
-Minimalist launcher for focus: clean home screen, less clutter, less screen time
+Flat text launcher with an A-Z app list

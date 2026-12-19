@@ -14,4 +14,5 @@ object LcdMetroColors {
     val Rule = Color(0xFF5B6753)
     val OnTile = Color(0xFFE7ECE3)
     val Placeholder = Color(0xFFC4CCB9)
+    val IconGreen = Color(0xFFB4C2A2)
 }

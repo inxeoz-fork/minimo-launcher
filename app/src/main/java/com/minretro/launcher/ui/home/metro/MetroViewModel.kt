@@ -50,17 +50,20 @@ class MetroViewModel(
                     _state.update { it.copy(homeAppIds = defaults) }
                 }
             }
+            val loader = MetroIconLoader()
+            val iconApps = withContext(Dispatchers.Default) {
+                apps.map { app -> app.copy(icon = loader.load(context.packageManager, app)) }
+            }
+            _state.update { current ->
+                val filtered = iconApps.filteredBy(searchState.text.toString().trim())
+                current.copy(allApps = iconApps, filteredApps = filtered)
+            }
         }
 
         viewModelScope.launch {
             snapshotFlow { searchState.text.toString().trim() }.collect { query ->
                 _state.update { current ->
-                    val filtered = if (query.isEmpty()) {
-                        current.allApps
-                    } else {
-                        current.allApps.filter { it.name.contains(query, ignoreCase = true) }
-                    }
-                    current.copy(filteredApps = filtered)
+                    current.copy(filteredApps = current.allApps.filteredBy(query))
                 }
             }
         }
@@ -94,6 +97,9 @@ class MetroViewModel(
             .sortedBy { it.name.lowercase() }
             .toList()
     }
+
+    private fun List<MetroAppInfo>.filteredBy(query: String): List<MetroAppInfo> =
+        if (query.isEmpty()) this else filter { it.name.contains(query, ignoreCase = true) }
 
     fun toggleHome(app: MetroAppInfo) {
         val current = _state.value.homeAppIds

@@ -428,19 +428,22 @@ private fun MetroHomeTile(
     indent: Dp,
     onClick: () -> Unit
 ) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
             .metroPress(LcdMetroColors.Tile, LcdMetroColors.TilePressed, onClick)
             .padding(horizontal = indent),
-        contentAlignment = Alignment.CenterStart
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        MetroAppIcon(app = app, size = height * 0.5f)
         MetroLabel(
             text = app.name.uppercase(),
             size = fontSize,
             color = LcdMetroColors.OnTile,
-            letterSpacing = 0.08.em
+            letterSpacing = 0.08.em,
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -459,6 +462,7 @@ private fun MetroAllAppsScreen(
     val gutter = metroGutter(window.width)
     val appFontSize = if (shortHeight) 16.sp else if (window.width == MetroWidthClass.Compact) 19.sp else 20.sp
     val rowPadding = if (shortHeight) 6.dp else 10.dp
+    val iconSize = if (shortHeight) 22.dp else 26.dp
 
     val grouped = remember(apps) {
         val byLetter = apps.groupBy {
@@ -541,19 +545,26 @@ private fun MetroAllAppsScreen(
                             }
                         }
 
-                        is AllAppsEntry.App -> MetroText(
-                            text = entry.app.name.uppercase(),
-                            color = LcdMetroColors.Ink,
-                            fontSize = appFontSize,
-                            fontWeight = FontWeight.W600,
-                            fontFamily = MetroFontFamily,
-                            letterSpacing = 0.02.em,
-                            maxLines = 1,
+                        is AllAppsEntry.App -> Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onAppClick(entry.app) }
-                                .padding(vertical = rowPadding, horizontal = 8.dp)
-                        )
+                                .padding(vertical = rowPadding, horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            MetroAppIcon(app = entry.app, size = iconSize)
+                            MetroText(
+                                text = entry.app.name.uppercase(),
+                                color = LcdMetroColors.Ink,
+                                fontSize = appFontSize,
+                                fontWeight = FontWeight.W600,
+                                fontFamily = MetroFontFamily,
+                                letterSpacing = 0.02.em,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
@@ -702,6 +713,7 @@ private fun MetroSettingsScreen(
         MetroWidthClass.Expanded -> 16.sp
     }
     val sectionGap = if (shortHeight) 8.dp else 12.dp
+    val iconSize = if (shortHeight) 20.dp else 24.dp
 
     Column(
         modifier = Modifier
@@ -775,8 +787,10 @@ private fun MetroSettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = if (shortHeight) 6.dp else 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    MetroAppIcon(app = app, size = iconSize)
                     MetroText(
                         text = app.name.uppercase(),
                         color = LcdMetroColors.Ink,
@@ -1110,10 +1124,12 @@ private fun MetroLabel(
     text: String,
     size: androidx.compose.ui.unit.TextUnit,
     color: Color = LcdMetroColors.Ink,
-    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified
+    letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    modifier: Modifier = Modifier
 ) {
     MetroText(
         text = text,
+        modifier = modifier,
         color = color,
         fontSize = size,
         fontWeight = FontWeight.Bold,

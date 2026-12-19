@@ -83,7 +83,6 @@ class MetroViewModel(
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, 0)
             .asSequence()
-            .filter { it.activityInfo.enabled && it.activityInfo.applicationInfo.enabled }
             .map { info ->
                 MetroAppInfo(
                     packageName = info.activityInfo.packageName,

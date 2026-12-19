@@ -251,15 +251,15 @@ fun MetroLauncherScreen(
                     homeApps = homeApps,
                     window = window,
                     onAppClick = { openApp(it) },
-                    onAllAppsClick = { screen = MetroScreen.All }
+                    onAllAppsClick = { screen = MetroScreen.All },
+                    onSettingsClick = { screen = MetroScreen.Settings }
                 )
 
                 MetroScreen.All -> MetroAllAppsScreen(
                     apps = state.filteredApps,
                     searchState = viewModel.searchState,
                     window = window,
-                    onAppClick = { openApp(it) },
-                    onSettingsClick = { screen = MetroScreen.Settings }
+                    onAppClick = { openApp(it) }
                 )
 
                 MetroScreen.Settings -> MetroSettingsScreen(
@@ -322,7 +322,8 @@ private fun MetroHomeScreen(
     homeApps: List<MetroAppInfo>,
     window: MetroWindow,
     onAppClick: (MetroAppInfo) -> Unit,
-    onAllAppsClick: () -> Unit
+    onAllAppsClick: () -> Unit,
+    onSettingsClick: () -> Unit
 ) {
     val formatter = CLOCK_FORMATTER
     val now = rememberCurrentMetroTime()
@@ -360,6 +361,7 @@ private fun MetroHomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(onClick = onSettingsClick)
                 .padding(vertical = if (shortHeight) 4.dp else 20.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -453,8 +455,7 @@ private fun MetroAllAppsScreen(
     apps: List<MetroAppInfo>,
     searchState: TextFieldState,
     window: MetroWindow,
-    onAppClick: (MetroAppInfo) -> Unit,
-    onSettingsClick: () -> Unit
+    onAppClick: (MetroAppInfo) -> Unit
 ) {
     val listState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -576,13 +577,6 @@ private fun MetroAllAppsScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        MetroNextButton(
-            text = "LAUNCHER SETTINGS",
-            height = if (shortHeight) 44.dp else 48.dp,
-            fontSize = if (shortHeight) 12.sp else 13.sp,
-            onClick = onSettingsClick
-        )
     }
 }
 

@@ -81,7 +81,6 @@ import com.minretro.launcher.ui.theme.MetroFontFamily
 import com.minretro.launcher.ui.theme.MetroText
 import com.minretro.launcher.ui.theme.LcdMetroColors
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
@@ -156,7 +155,6 @@ fun MetroLauncherScreen(
     val context = LocalContext.current
     val window = rememberMetroWindow()
     var screen by rememberSaveable { mutableStateOf(MetroScreen.Home) }
-    var toast by remember { mutableStateOf<String?>(null) }
     val settingsSearchState = remember { TextFieldState() }
 
     var gateApp by remember { mutableStateOf<MetroAppInfo?>(null) }
@@ -178,10 +176,6 @@ fun MetroLauncherScreen(
     }
 
     fun launch(app: MetroAppInfo) {
-        toast = context.getString(
-            R.string.opening_app,
-            app.name.replaceFirstChar { it.uppercase() }
-        )
         viewModel.launch(app)
     }
 
@@ -228,12 +222,6 @@ fun MetroLauncherScreen(
         goBack()
     }
 
-    LaunchedEffect(toast) {
-        if (toast == null) return@LaunchedEffect
-        delay(1500)
-        toast = null
-    }
-
     val homeApps = state.homeApps
     val allApps = state.allApps
     val puzzleApps = state.puzzleAppIds ?: state.allApps.map { it.id }.toSet()
@@ -272,10 +260,6 @@ fun MetroLauncherScreen(
                     onToggleHome = { viewModel.toggleHome(it) },
                     onDone = { goBack() }
                 )
-            }
-
-            toast?.let { message ->
-                MetroToast(message = message, modifier = Modifier.align(Alignment.BottomCenter))
             }
 
             gateApp?.let { app ->
@@ -1089,26 +1073,6 @@ private fun MetroNextButton(
             fontFamily = MetroFontFamily,
             letterSpacing = 0.12.em,
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun MetroToast(message: String, modifier: Modifier) {
-    Box(
-        modifier = modifier
-            .padding(bottom = 20.dp, start = 20.dp, end = 20.dp)
-            .background(LcdMetroColors.Tile)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        MetroText(
-            text = message,
-            color = LcdMetroColors.OnTile,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = MetroFontFamily,
-            letterSpacing = 0.06.em
         )
     }
 }

@@ -9,7 +9,6 @@
     <string name="home_column">HOME</string>
     <string name="launcher_settings">LAUNCHER SETTINGS</string>
     <string name="no_apps_home">NO APPS ON HOME</string>
-    <string name="opening_app">Opening %1$s...</string>
     <string name="puzzle_column">PUZZLE</string>
     <string name="search_apps">SEARCH APPS</string>
     <string name="toggle_off">OFF</string>

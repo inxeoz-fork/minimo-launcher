@@ -17,7 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import com.minretro.launcher.ui.theme.LcdMetroColors
 
-private const val ICON_PIXELS = 96
+internal const val ICON_PIXELS = 96
 private const val COLOUR_SCORE_LIMIT = 185
 private const val SATURATION_LIMIT = 0.2f
 private const val SPREAD_LIMIT = 48
@@ -36,6 +36,8 @@ private const val MAX_CHANNEL = 255
  */
 internal class MetroIconLoader {
     private val pixels = IntArray(ICON_PIXELS * ICON_PIXELS)
+    private val scratch = Bitmap.createBitmap(ICON_PIXELS, ICON_PIXELS, Bitmap.Config.ARGB_8888)
+    private val canvas = Canvas(scratch)
     private val scores = IntArray(ICON_PIXELS * ICON_PIXELS)
     private val tones = intArrayOf(
         LcdMetroColors.Ink.toArgb() and 0xFFFFFF,
@@ -46,23 +48,21 @@ internal class MetroIconLoader {
     private var lowest = 0
     private var spread = 0
 
-    /** Returns null when one icon cannot be read; a bad icon must not stop the launcher. */
-    fun load(packageManager: PackageManager, app: MetroAppInfo): ImageBitmap? {
+    /** Returns the toned pixels so the cache can store them without drawing the icon again. */
+    internal fun loadPixels(packageManager: PackageManager, app: MetroAppInfo): IntArray? {
         val drawable = try {
             packageManager.getActivityIcon(ComponentName(app.packageName, app.activityName))
         } catch (_: PackageManager.NameNotFoundException) {
             return null
         }
         return try {
-            val bitmap = Bitmap.createBitmap(ICON_PIXELS, ICON_PIXELS, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
+            scratch.eraseColor(0)
             drawable.setBounds(0, 0, ICON_PIXELS, ICON_PIXELS)
             drawable.draw(canvas)
-            bitmap.getPixels(pixels, 0, ICON_PIXELS, 0, 0, ICON_PIXELS, ICON_PIXELS)
+            scratch.getPixels(pixels, 0, ICON_PIXELS, 0, 0, ICON_PIXELS, ICON_PIXELS)
             scorePixels()
             applyTones()
-            bitmap.setPixels(pixels, 0, ICON_PIXELS, 0, 0, ICON_PIXELS, ICON_PIXELS)
-            bitmap.asImageBitmap()
+            pixels.copyOf()
         } catch (_: Exception) {
             null
         }
@@ -113,6 +113,13 @@ internal class MetroIconLoader {
             pixels[index] = (alpha shl 24) or tone
         }
     }
+}
+
+/** Builds the image that the launcher draws from cached pixels. */
+internal fun metroBitmapFromPixels(pixels: IntArray): ImageBitmap {
+    val bitmap = Bitmap.createBitmap(ICON_PIXELS, ICON_PIXELS, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, ICON_PIXELS, 0, 0, ICON_PIXELS, ICON_PIXELS)
+    return bitmap.asImageBitmap()
 }
 
 /** The icon sits to the left of the app name on every screen. */
